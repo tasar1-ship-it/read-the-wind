@@ -582,3 +582,37 @@ body.t-dark .fig { --navy: #E6EDF3; }
   border: calc(0.4 * var(--u)) solid #C9A66B; border-radius: calc(1.2 * var(--u));
   padding: calc(3.8 * var(--u)) calc(9 * var(--u)); -webkit-tap-highlight-color: transparent;
 }
+
+/* ------------------------------------------------ lists and In short (build 35, docs/FORMAT.md)
+   A paragraph that holds a list is one block for highlights: its lead sentence and
+   its items. Spaced like the paragraphs around it. */
+.pl { margin: 0 0 .85em; }
+.pl > p { margin: 0 0 .45em; }
+.pts { margin: 0; padding-left: 1.35em; }
+.pts li { margin: 0 0 .4em; padding-left: .2em; }
+.pts li:last-child { margin-bottom: 0; }
+ul.pts li::marker { color: var(--brass); }
+ol.pts li::marker {
+  color: var(--brass); font-weight: 700; font-variant-numeric: tabular-nums;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: .82em;
+}
+
+/* In short: the chapter's main points before its first section. A navy rule on the
+   page's second background, so it is never taken for the green On the water box. */
+.inshort {
+  margin: 1.5em 0 0; padding: .85em 1.05em .95em; border-radius: 4px 14px 14px 4px;
+  background: var(--bg-2); border-left: 4px solid var(--navy);
+}
+.inshort .insk {
+  margin: 0 0 .5em;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: .64em; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--navy);
+}
+.inshort .pts li { margin-bottom: .5em; }
+.inshort .pts li:last-child { margin-bottom: 0; }
+.inshort ul.pts li::marker { color: var(--navy); }
+.inshort .pts a {
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: .78em; font-weight: 700;
+  color: var(--brass); text-decoration: none; font-variant-numeric: tabular-nums;
+}

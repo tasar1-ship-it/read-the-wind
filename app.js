@@ -1313,13 +1313,14 @@
      works offline. Split into short utterances because iOS truncates long
      ones, and queued so each sentence starts the next. */
   var TOUR = [
-    'Hello, Lukas. This is your book about starts and the upwind leg. Here is how it works. Six things.',
-    'One. A word with a dotted line under it has an explanation behind it. Tap it and a small panel tells you what it means, and what the coach calls it in Spanish.',
-    'Two. The small gold button that says why opens the reason behind an idea. Tap it when you want to know why, not only what.',
-    'Three. The pictures move. Watch each one a few times. The wind arrow is always at the top, and the mark is always right under it.',
-    'Four. Every section ends with On the water: one thing to try, and how you know you have got it.',
-    'Five. Select any words with your finger and you can highlight them, write a note, ask a question, or copy them.',
-    'Six. Everything you mark stays on this iPad or phone. Open Marks when you are ready and press Email to Dad. If the email says the list is on the clipboard, press and hold in the email and tap Paste. Type Dad in the To line and pick him. Check that the To line says Dad, then tap send. Press Back up there too, after reading, so a copy is kept safe.',
+    'Hello, Lukas. This is your book about starts and the upwind leg. Here is how it works. Seven things.',
+    'One. Every chapter starts with In short: the main points in a few lines. Short of time? Read In short, look at the pictures, and do the On the water boxes.',
+    'Two. A word with a dotted line under it has an explanation behind it. Tap it and a small panel tells you what it means, and what the coach calls it in Spanish.',
+    'Three. The small gold button that says why opens the reason behind an idea. Tap it when you want to know why, not only what.',
+    'Four. The pictures move. Watch each one a few times. The wind arrow is always at the top, and the mark is always right under it.',
+    'Five. Every section ends with On the water: one thing to try, and how you know you have got it.',
+    'Six. Select any words with your finger and you can highlight them, write a note, ask a question, or copy them.',
+    'Seven. Everything you mark stays on this iPad or phone. Open Marks when you are ready and press Email to Dad. If the email says the list is on the clipboard, press and hold in the email and tap Paste. Type Dad in the To line and pick him. Check that the To line says Dad, then tap send. Press Back up there too, after reading, so a copy is kept safe.',
     'That is everything. Enjoy it, and see you on the water.'
   ];
 
