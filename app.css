@@ -7,10 +7,11 @@
   --measure: 33em;
   --ink: #15181C;
   --ink-2: #4A5560;
-  --ink-3: #6E7B87;
+  --ink-3: #66727E;   /* build 36 (audit G-06): was #6E7B87, now 4.7:1 on the page for captions */
   --navy: #0F3D5E;
   --navy-2: #1E5C86;
   --brass: #9A7B3F;
+  --why: #705A2E;     /* build 36 (audit G-06): the why label's text, a darker brass, 5.3:1 on its pill */
   --bg: #FAFAF7;
   --bg-2: #F1F0EA;
   --bg-3: #E6E5DE;
@@ -24,7 +25,7 @@
 }
 
 body.t-sepia {
-  --ink: #241E15; --ink-2: #574B3B; --ink-3: #7A6B58;
+  --ink: #241E15; --ink-2: #574B3B; --ink-3: #756652;   /* ink-3 was #7A6B58 (audit G-06) */
   --bg: #F6EEDF; --bg-2: #EFE4CF; --bg-3: #E5D7BE;
   --rule: #DDCDB0; --rule-2: #C9B591; --navy: #1D4258; --navy-2: #2B5F7E;
   --wind: #1F63A0; --good: #1F7446; --warn: #A2660A;
@@ -32,7 +33,7 @@ body.t-sepia {
 
 body.t-dark {
   --ink: #E8EAED; --ink-2: #A9B2BC; --ink-3: #838E99;
-  --navy: #8FC4E8; --navy-2: #A9D3F0; --brass: #D3B172;
+  --navy: #8FC4E8; --navy-2: #A9D3F0; --brass: #D3B172; --why: #D3B172;
   --bg: #14171B; --bg-2: #1C2026; --bg-3: #262B32;
   --rule: #2E343C; --rule-2: #3D454F;
   --mark: #5A4A17; --mark-2: #7A6520;
@@ -177,7 +178,7 @@ p.lead { margin-top: 1.7em; }
   font-family: -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: .56em; font-weight: 700; letter-spacing: .04em; line-height: 1.55;
   text-transform: uppercase;
-  color: var(--brass); background: color-mix(in srgb, var(--brass) 16%, transparent);
+  color: var(--why); background: color-mix(in srgb, var(--brass) 16%, transparent);
 }
 .lmb:active { filter: brightness(.92); }
 
@@ -552,14 +553,14 @@ mark.hl.is-request { background: none; border-bottom: 2px dashed var(--navy-2); 
 .fig .land   { fill: var(--bg-3); stroke: var(--ink-3); stroke-width: 1.2; }
 body.t-dark .fig .gust   { fill: #000000; opacity: .42; }
 body.t-dark .fig .lull   { fill: #A9B2BC; opacity: .16; }
-body.t-dark .fig .ripple { stroke: #7DB8EA; opacity: .5; }
+body.t-dark .fig .ripple { stroke: #A9B2BC; opacity: .55; }   /* grey: in dark mode the wind is the only blue (audit F3-01) */
 body.t-dark .fig .ripple.faint { opacity: .18; }
 body.t-dark .fig .sheen  { stroke: #E8EAED; opacity: .55; }
 /* a label laid over water or lines: a halo of the picture's own background keeps it readable */
 .fig .halo { paint-order: stroke; stroke: var(--bg-2); stroke-width: 4px; stroke-linejoin: round; }
 
 /* chapter 5: moving water. Current arrows are teal so they are never taken for the blue wind;
-   wave crests use the ripple blue; the sponge is the amber of things to watch. */
+   wave crests use the ripple blue; the sponge is drawn grey, in the figure itself (var(--ink-3)). */
 .fig .cur    { stroke: #1E8A8A; stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
 .fig .wave   { stroke: #24557F; stroke-width: 2; fill: none; stroke-linecap: round; opacity: .38; }
 .fig .wake   { stroke: #24557F; stroke-width: 1.8; fill: none; stroke-linecap: round; opacity: .85; }
@@ -602,6 +603,7 @@ ol.pts li::marker {
 .inshort {
   margin: 1.5em 0 0; padding: .85em 1.05em .95em; border-radius: 4px 14px 14px 4px;
   background: var(--bg-2); border-left: 4px solid var(--navy);
+  scroll-margin-top: 72px;   /* review RE-2: Open in the book lands below the sticky bar */
 }
 .inshort .insk {
   margin: 0 0 .5em;

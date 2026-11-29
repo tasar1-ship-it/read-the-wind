@@ -477,18 +477,45 @@
   }
   /* The saved context still fits if a dozen letters on either side agree,
      counted outwards from the marked words, or if both sides agree in full
-     (a short paragraph, where the mark meets both of its edges). */
-  function fits(mk, full, s) {
-    var now = ctxOf(full, s, s + mk.raw.length);
-    var a = mk.pre, b = now.pre, c = mk.post, d = now.post;
-    if (a.length < CTX) a = '\u0001' + a;
-    if (b.length < CTX) b = '\u0001' + b;
-    if (c.length < CTX) c += '\u0001';
-    if (d.length < CTX) d += '\u0001';
+     (a short paragraph, where the mark meets both of its edges).
+     Build 36 (audit H-02, G-05): spaces at a paragraph's edge are not words,
+     so they are left out on both sides (a list block ends with one). And in
+     the mark's own paragraph, a mark of 12 letters or more that still meets
+     the paragraph's start or end there counts that side as agreeing, as 12
+     letters would. Anywhere else the 12-letter rule stands as it was.
+     Review RE-3: a side that agrees in full, with the same spaces at the
+     edge then and now, counts those spaces again, as build 35 did, so that
+     leaving them out hides no mark that build 35 showed.
+     Review RE2-3: build 35's own rule is asked first and is enough, so this
+     says yes wherever build 35 said yes. Review RE2-6: the answer is always
+     true or false. */
+  function fits(mk, full, s, own) {
+    var e = s + mk.raw.length, rest = full.slice(e), was = ctxOf(full, s, e);
+    var a = mk.pre.length < CTX ? '\u0001' + mk.pre : mk.pre, c = mk.post.length < CTX ? mk.post + '\u0001' : mk.post;
+    var b = was.pre.length < CTX ? '\u0001' + was.pre : was.pre, d = was.post.length < CTX ? was.post + '\u0001' : was.post;
     var i = 0, j = 0;
     while (i < a.length && i < b.length && a.charAt(a.length - 1 - i) === b.charAt(b.length - 1 - i)) i++;
     while (j < c.length && j < d.length && c.charAt(j) === d.charAt(j)) j++;
-    return i >= 12 || j >= 12 || (i === a.length && j === c.length);
+    if (i >= 12 || j >= 12 || (i === a.length && j === c.length)) return true;   // build 35's rule
+    a = mk.pre; b = was.pre; c = mk.post; d = was.post;
+    var sa = -1, sb = -2, sc = -1, sd = -2;      // spaces left out at the edge (none: never equal)
+    if (a.length < CTX) { sa = a.length - a.replace(/^\s+/, '').length; a = '\u0001' + a.slice(sa); }
+    if (b.length < CTX) { sb = b.length - b.replace(/^\s+/, '').length; b = '\u0001' + b.slice(sb); }
+    if (c.length < CTX) { sc = c.length - c.replace(/\s+$/, '').length; c = c.slice(0, c.length - sc) + '\u0001'; }
+    if (d.length < CTX || !/\S/.test(full.slice(e + CTX))) {
+      sd = rest.length - rest.replace(/\s+$/, '').length;
+      d = rest.slice(0, rest.length - sd).slice(0, CTX);
+    }
+    if (d.length < CTX) d += '\u0001';
+    i = 0; j = 0;
+    while (i < a.length && i < b.length && a.charAt(a.length - 1 - i) === b.charAt(b.length - 1 - i)) i++;
+    while (j < c.length && j < d.length && c.charAt(j) === d.charAt(j)) j++;
+    var fullA = i === a.length, fullC = j === c.length;
+    if (fullA && sa === sb) i += sa;
+    if (fullC && sc === sd) j += sc;
+    // a side that agrees in full and is shorter than CTX ends at the paragraph's edge, then and now
+    var edge = !!own && mk.raw.length >= 12;
+    return i >= 12 || j >= 12 || (fullA && fullC) || (edge && (fullA || fullC));
   }
 
   /* Where a marked passage sits now. The saved place first. If a later build
@@ -500,31 +527,88 @@
      words occur more than once, or are short, or are in another paragraph,
      the move is a guess, and the answer says so ('check'). A mark that
      cannot be placed is still kept, and the Marks page says it no longer
-     shows in the chapter. Nothing here changes the stored mark. */
+     shows in the chapter. Nothing here changes the stored mark.
+     Review RE-1: the edge rule of fits() comes after the strict searches of
+     the mark's own paragraph and of its part, because an update that
+     renumbers blocks can give the mark's old number to another paragraph
+     that opens or ends with the same words.
+     Review RE2 (build 36): twelve letters can agree by chance, so only a
+     place in the mark's own block, or a place where both saved sides agree
+     in full, counts as sure. The search, in this order ('ok' shows no line,
+     'check' shows the Marks page line that asks Lukas to check the mark):
+     1. A mark with context: its words where both saved sides agree in full
+        (the same 30 letters, or the same letters up to the paragraph's
+        edge), if that is so at exactly one place in its part: 'ok'. A block
+        that was only renumbered keeps its marks this way.
+     2. The saved place in the block with the mark's number, if the words
+        are there and the context fits (an older mark: the words are there):
+        'ok'.
+     3. In that block, the words wherever the context fits: one place 'ok',
+        several 'check' (the one nearest the saved place). An older mark:
+        'ok' only for words of 12 letters or more found there once.
+     4. An older mark shorter than 12 letters: not shown.
+     5. The words where the context fits at exactly one place in the part
+        (an older mark: found there once): 'check'.
+     6. The edge rule of fits(), in the mark's own block only: 'check'.
+     7. The words where the context fits at exactly one place in the
+        chapter: 'check'.
+     8. Otherwise the mark is not shown (and is kept, see above).
+     Review RE2-4: an older mark learns its context (learn) only when its
+     words are 12 letters or more and stand once in the chapter. */
   function locate(mk, article) {
     var raw = mk.raw;
     if (typeof raw !== 'string' || !raw) return null;
     var ctx = hasCtx(mk), ok = ctx ? function (t, k) { return fits(mk, t, k); } : null;
-    var el = null;
+    var blocks = Array.prototype.slice.call(article.querySelectorAll('[data-b]'));
+    var sec = part(mk.block);
+    var inSec = blocks.filter(function (b) { return part(b.dataset.b) === sec; });
+    var at = ctx && only(inSec, raw, function (t, k) {
+      var c = ctxOf(t, k, k + raw.length);
+      return c.pre === mk.pre && c.post === mk.post;
+    });
+    if (at) { at.st = 'ok'; return at; }
+    var learn = !ctx && raw.length >= 12 && !!only(blocks, raw, null);
+    var el = null, full = '';
     try { el = article.querySelector('[data-b="' + cssq(mk.block) + '"]'); } catch (e) { /* odd name */ }
     if (el) {
-      var full = blockText(el);
+      full = blockText(el);
       if (full.slice(mk.start, mk.end) === raw && (!ctx || ok(full, mk.start))) {
-        return { el: el, s: mk.start, st: 'ok', learn: !ctx };
+        return { el: el, s: mk.start, st: 'ok', learn: learn };
       }
       var hits = every(full, raw, ok);
       if (hits.length) {
-        var sure = ctx || (hits.length === 1 && raw.length >= 12);
-        return { el: el, s: nearest(hits, +mk.start || 0), st: sure ? 'ok' : 'check', learn: !ctx && sure };
+        var sure = hits.length === 1 && (ctx || raw.length >= 12);
+        return { el: el, s: nearest(hits, +mk.start || 0), st: sure ? 'ok' : 'check', learn: learn };
       }
     }
     if (!ctx && raw.length < 12) return null;
-    var blocks = Array.prototype.slice.call(article.querySelectorAll('[data-b]'));
-    var sec = String(mk.block || '').split(':')[0];
-    var inSec = blocks.filter(function (b) { return b.dataset.b.split(':')[0] === sec; });
-    var at = only(inSec, raw, ok) || only(blocks, raw, ok);
-    if (at) at.st = ctx ? 'ok' : 'check';
+    at = only(inSec, raw, ok);
+    if (at) { at.st = 'check'; return at; }
+    /* Build 36 (audit H-02, G-05; review RE-1): only now the edge rule, and
+       only in the mark's own paragraph. */
+    if (el && ctx && raw.length >= 12) {
+      var mine = function (t, k) { return fits(mk, t, k, true); };
+      var edge = full.slice(mk.start, mk.end) === raw && mine(full, mk.start) ? [+mk.start] : every(full, raw, mine);
+      if (edge.length) return { el: el, s: nearest(edge, +mk.start || 0), st: 'check', learn: false };
+    }
+    /* Build 36 (audit G-01): words found only by the search of the whole
+       chapter sit outside the part the mark was made in, so the Marks page
+       asks for a check, even for a mark with context. */
+    at = only(blocks, raw, ok);
+    if (at) at.st = 'check';
     return at;
+  }
+  /* The part of the chapter a block belongs to: its section, the chapter's
+     opening (n.0), or its In short box (n.0:in1 and on), which counts as a
+     part of its own. */
+  function part(b) {
+    var p = String(b || '').split(':');
+    return p[0] + (/^in/.test(p[1] || '') ? ':in' : '');
+  }
+  /* The address of the part where a block is: a section, or the In short box. */
+  function anchorOf(b) {
+    var p = part(b);
+    return /:in$/.test(p) ? 'inshort-' + p.split('.')[0] : 'sec-' + p.replace(/\./g, '-');
   }
   function every(t, raw, ok) {
     var hits = [], k = t.indexOf(raw);
@@ -545,8 +629,10 @@
   }
 
   /* What became of each passage mark the last time its chapter was looked
-     at: 'ok', 'check' or 'gone'. Shown on the Marks page. */
-  var where = Object.create(null);
+     at: 'ok', 'check' or 'gone'. Shown on the Marks page. Build 36 (audit
+     G-01): shownIn keeps the block it shows in, so that Open in the book goes
+     where the mark is now. */
+  var where = Object.create(null), shownIn = Object.create(null);
   var learnt = [];
 
   function renderMark(mk) {
@@ -556,6 +642,7 @@
     var cls = 'hl' + (mk.note ? ' has-note' : '') + (mk.type === 'request' ? ' is-request' : '');
     var shown = !!at && wrapRange(at.el, at.s, at.s + mk.raw.length, { cls: cls, id: mk.id });
     where[mk.id] = shown ? at.st : 'gone';
+    shownIn[mk.id] = shown ? at.el.dataset.b : '';
     if (shown && at.learn) learnt.push({ id: mk.id, c: ctxOf(blockText(at.el), at.s, at.s + mk.raw.length) });
     return shown;
   }
@@ -707,7 +794,7 @@
     var isReq = type === 'request';
     openSheet(
       '<h3>' + (isReq ? 'Ask for more detail' : 'Add a note') + '</h3>' +
-      '<p class="meta">Section ' + esc(p.sec) + '</p>' +
+      '<p class="meta">' + esc(placeName(p)) + '</p>' +
       '<div class="quote">' + esc(p.quote) + '</div>' +
       (isReq ? '<label>What do you need here?</label><div class="chips" id="needs">' +
         NEEDS.map(function (n) {
@@ -771,7 +858,7 @@
 
     openSheet(
       '<h3>' + (mk.type === 'request' ? 'Your request' : mk.note ? 'Your note' : 'Highlight') + '</h3>' +
-      '<p class="meta">Section ' + esc(mk.sec) + (mk.need ? ' &middot; ' + esc(mk.need) : '') + '</p>' +
+      '<p class="meta">' + esc(placeName(mk)) + (mk.need ? ' &middot; ' + esc(mk.need) : '') + '</p>' +
       '<div class="quote">' + esc(mk.quote) + '</div>' +
       (mk.note ? '<p>' + esc(mk.note) + '</p>' : '') +
       '<div class="row">' +
@@ -886,6 +973,7 @@
       if (m.scope || !m.raw || where[m.id] || (m.key || m.ch) !== k) return;
       var at = locate(m, art);
       where[m.id] = at ? at.st : 'gone';
+      shownIn[m.id] = at ? at.el.dataset.b : '';
       if (at && at.learn) learnt.push({ id: m.id, c: ctxOf(blockText(at.el), at.s, at.s + m.raw.length) });
       any = true;
     });
@@ -914,6 +1002,25 @@
   var GONE = 'This part of the book has changed, so this mark no longer shows in the chapter. It is still kept here.';
   var MOVED = 'This part of the book has changed. Open it and check that this mark is still on the words you meant.';
 
+  /* where Open in the book goes: the part the mark shows in now, else the
+     part it was made in */
+  function placeOf(m) {
+    var b = shownIn[m.id] || m.block;
+    return b ? anchorOf(b) : 'sec-' + String(m.sec).replace(/\./g, '-');
+  }
+
+  /* How a mark's place is named, in every place that names it. A mark made
+     in an In short box (audit G-04, review RE) is called In short, with its
+     chapter where other marks give their section. how: 'row' (the Marks
+     page, under the chapter's own heading), 'text' (the emailed lines),
+     'subject' (an email's subject), or nothing (the sheets). */
+  function placeName(m, how) {
+    if (m.scope === 'chapter') return how === 'subject' ? 'chapter ' + m.ch : 'Whole chapter';
+    if (/:in$/.test(part(m.block))) return how === 'row' ? 'In short' : 'In short, chapter ' + m.ch;
+    if (how === 'text') return m.sec + ' ' + secTitle(m.ch, m.sec);
+    return (how === 'subject' ? 'section ' : 'Section ') + m.sec;
+  }
+
   function renderMarksPage() {
     var list = document.getElementById('mk-list');
     if (!list) return;
@@ -935,7 +1042,8 @@
         lastCh = m.ch;
       }
       var kind = m.type === 'request' ? 'request' : m.type === 'note' ? 'note' : 'highlight';
-      var label = m.scope === 'chapter' ? 'Whole chapter' : 'Section ' + m.sec;
+      // build 36 (audit G-04): a mark made in an In short box says so
+      var label = placeName(m, 'row');
       out.push(
         '<div class="mk" data-id="' + esc(m.id) + '">' +
         '<div class="mk-h"><span class="mk-s">' + esc(label) + '</span>' +
@@ -948,7 +1056,7 @@
          where[m.id] === 'check' ? '<p class="mk-w">' + MOVED + '</p>' : '') +
         '<div class="mk-a">' +
         '<a href="ch' + esc(m.key || m.ch) + '.html#' +
-        (m.scope === 'chapter' ? '' : 'sec-' + String(m.sec).replace(/\./g, '-')) +
+        (m.scope === 'chapter' ? '' : esc(placeOf(m))) +
         '">Open in the book</a>' +
         '<button data-del="' + esc(m.id) + '">Delete</button>' +
         '</div></div>');
@@ -1184,7 +1292,7 @@
     var lastCh = null;
     order().forEach(function (m) {
       if (m.ch !== lastCh) { lines.push('', '## ' + chTitle(m.ch), ''); lastCh = m.ch; }
-      var head = m.scope === 'chapter' ? 'Whole chapter' : m.sec + ' ' + secTitle(m.ch, m.sec);
+      var head = placeName(m, 'text');
       lines.push(head + '  [' + (m.need || m.type).toUpperCase() + ']');
       if (m.quote) lines.push('    "' + m.quote + '"');
       if (m.note) lines.push('    ' + (m.type === 'request' ? 'Asked: ' : 'Note: ') + m.note);
@@ -1231,7 +1339,7 @@
     var L = ['Read the Wind book, question for Dad', ''];
     L.push('Chapter: ' + chTitle(mk.ch));
     if (mk.scope === 'chapter') L.push('Scope: the whole chapter');
-    else L.push('Section: ' + mk.sec + ' ' + secTitle(mk.ch, mk.sec));
+    else L.push('Section: ' + placeName(mk, 'text'));
     if (mk.need) L.push('Needs: ' + mk.need);
     if (mk.quote) L.push('', 'Passage:', '"' + mk.quote + '"');
     if (mk.note) L.push('', 'Asked:', mk.note);
@@ -1247,7 +1355,7 @@
   }
 
   function emailRequest(mk) {
-    var where = mk.scope === 'chapter' ? 'chapter ' + mk.ch : 'section ' + mk.sec;
+    var where = placeName(mk, 'subject');
     openMail('Read the Wind book, question on ' + where, requestBody(mk));
   }
 
